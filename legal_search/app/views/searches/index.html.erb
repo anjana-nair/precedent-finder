@@ -1,0 +1,79 @@
+<div class="container">
+  <div class="header">
+    <h1>Precedent Search</h1>
+    <p>Search for precedents by section or article in Indian legal statutes and case laws.</p>
+  </div>
+
+  <div class="search-form">
+    <%= form_with url: searches_index_path, method: :get, id: "search-form" do |form| %>
+      <%= form.label :query, "Enter section or keyword:" %>
+      <%= form.text_field :query, id: "query" %>
+      <%= form.submit "Search" %>
+    <% end %>
+    <div id="autocomplete-results" class="autocomplete-dropdown"></div>
+  </div>
+
+  <% if @results.present? %>
+    <div class="results">
+      <h2>Search Results</h2>
+      <% @results.each do |doc| %>
+        <div class="result-card">
+          <h3><%= doc.title %></h3>
+          <div class="section">Section: <%= doc.section %></div>
+          <div class="content"><%= doc.content %></div>
+          <div class="category"><%= doc.category.capitalize %></div>
+        </div>
+      <% end %>
+    </div>
+  <% elsif params[:query].present? %>
+    <div class="no-results">
+      <p>No results found for "<%= params[:query] %>".</p>
+    </div>
+  <% end %>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const input = document.getElementById('query');
+  const resultsDiv = document.getElementById('autocomplete-results');
+  let timeout;
+
+  input.addEventListener('input', function() {
+    clearTimeout(timeout);
+    const query = this.value.trim();
+    if (query.length < 2) {
+      resultsDiv.innerHTML = '';
+      return;
+    }
+    timeout = setTimeout(() => {
+      console.log('Fetching suggestions for:', query);
+      fetch(`/autocomplete?q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+          console.log('Received data:', data);
+          resultsDiv.innerHTML = '';
+          if (data.length > 0) {
+            data.forEach(item => {
+              const div = document.createElement('div');
+              div.className = 'autocomplete-item';
+              div.textContent = item;
+              // Suggestions are just visual hints; clicking doesn't fill the input
+              // Users can continue typing their own keywords
+              resultsDiv.appendChild(div);
+            });
+            console.log('Suggestions added to DOM');
+          } else {
+            console.log('No suggestions');
+          }
+        })
+        .catch(error => console.error('Fetch error:', error));
+    }, 300);
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!input.contains(e.target) && !resultsDiv.contains(e.target)) {
+      resultsDiv.innerHTML = '';
+    }
+  });
+});
+</script>
